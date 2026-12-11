@@ -1,25 +1,31 @@
 # Hybrid-3DGS: A Framework for High-Fidelity, Speech-Driven Talking Head Synthesis Free of Visual Artifacts [ECAI 2026]
-The official repository of the paper [Hybrid-3DGS: A Framework for High-Fidelity, Speech-Driven Talking Head Synthesis Free of Visual Artifacts]()
 
-<p align='center'>
+Official repository for **Hybrid-3DGS: A Framework for High-Fidelity, Speech-Driven Talking Head Synthesis Free of Visual Artifacts**.
+
+<p align="center">
   <b>
-    <a href="">Paper</a>
-    | 
-    <a href="">Project Page</a>
+    <a href="https://github.com/christopherohit/Hybrid-3DGS">Code</a>
     |
-    <a href="https://github.com/christopherohit/Hybrid-3DGS">Code</a> 
+    <a href="https://colab.research.google.com/drive/1Egq0_ZK5sJAAawShxC0y4JRZQuVS2X-Z?usp=sharing">Colab Demo</a>
   </b>
-</p> 
+</p>
 
 Colab notebook demonstration: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1Egq0_ZK5sJAAawShxC0y4JRZQuVS2X-Z?usp=sharing)
 
-A short demo video can be found [here](./demo/short_demo.mp4).
+### Architecture Overview
 
-  <p align='center'>  
-    <img src='assets/image/synctalk.png' width='1000'/>
-  </p>
+```mermaid
+flowchart LR
+  A["Target Video & Speech Audio (.wav)"] --> B["Audio Feature Extraction (AVE / DeepSpeech / HuBERT)"]
+  A --> C["Face Parsing & 3DMM Pose Tracking"]
+  B --> D["Tri-Plane Hash & Encoders (freqencoder / gridencoder / shencoder)"]
+  C --> D
+  D --> E["NeRFNetwork & Raymarching (nerf_triplane / raymarching)"]
+  E --> F["Portrait / Torso Rendering (NeRFAPI & app.py)"]
+  F --> G["Synchronized Talking-Head Video"]
+```
 
-  The proposed **SyncTalk** synthesizes synchronized talking head videos, employing tri-plane hash representations to maintain subject identity. It can generate synchronized lip movements, facial expressions, and stable head poses, and restores hair details to create high-resolution videos.
+The proposed **SyncTalk** framework synthesizes synchronized talking head videos, employing tri-plane hash representations to maintain subject identity. It generates synchronized lip movements, facial expressions, and stable head poses while restoring hair details for high-resolution talking-head video synthesis.
 
 ## 🔥🔥🔥 News
 - [2025-10-20] Update arXiv paper.
@@ -30,12 +36,10 @@ A short demo video can be found [here](./demo/short_demo.mp4).
 - [2026-04-29] Fix bugs: audio encoder, blendshape capture, and face tracker.
 - **[2026-05-24] Introduce torso training to repair double chin.**
 
-
-
 ## For Windows
 Thanks to [okgpt](https://github.com/okgptai), we have launched a Windows integration package, you can download `SyncTalk-Windows.zip` and unzip it, double-click `inference.bat` to run the demo.
 
-Download link: [Hugging Face](https://huggingface.co/ZiqiaoPeng/SyncTalk/blob/main/SyncTalk-Windows.zip) ||  [Baidu Netdisk](https://pan.baidu.com/s/1g3312mZxx__T6rAFPHjrRg?pwd=6666)
+Download link: [Hugging Face](https://huggingface.co/ZiqiaoPeng/SyncTalk/blob/main/SyncTalk-Windows.zip) || [Baidu Netdisk](https://pan.baidu.com/s/1g3312mZxx__T6rAFPHjrRg?pwd=6666)
 
 ## For Linux
 
@@ -43,8 +47,8 @@ Download link: [Hugging Face](https://huggingface.co/ZiqiaoPeng/SyncTalk/blob/ma
 
 Tested on Ubuntu 18.04, Pytorch 1.12.1 and CUDA 11.3.
 ```bash
-git clone https://github.com/ZiqiaoPeng/SyncTalk.git
-cd SyncTalk
+git clone https://github.com/christopherohit/Hybrid-3DGS.git
+cd Hybrid-3DGS
 ```
 #### Install dependency
 
@@ -94,16 +98,16 @@ Please place the [May.zip](https://drive.google.com/file/d/18Q2H612CAReFxBd9kxr-
     python convert_BFM.py
   ```
 - Put your video under `data/<ID>/<ID>.mp4`, and then run the following command to process the video.
-  
+
   **[Note]** The video must be 25FPS, with all frames containing the talking person. The resolution should be about 512x512, and duration about 4-5 min.
   ```bash
   python data_utils/process.py data/<ID>/<ID>.mp4 --asr ave
   ```
-  You can choose to use AVE, DeepSpeech or Hubert. The processed video will be saved in the **data** folder. 
+  You can choose to use AVE, DeepSpeech or Hubert. The processed video will be saved in the **data** folder.
 
 
 - [Optional] Obtain AU45 for eyes blinking
-  
+
   Run `FeatureExtraction` in [OpenFace](https://github.com/TadasBaltrusaitis/OpenFace), rename and move the output CSV file to `data/<ID>/au.csv`.
 
 
@@ -157,7 +161,7 @@ python main.py data/May --workspace model/trial_may -O --iters 100000 --finetune
 # or you can use the script to train
 sh ./scripts/train_may.sh
 ```
-**[Tips]** Audio visual encoder (AVE) is suitable for characters with accurate lip sync and large lip movements such as May and Shaheen. Using AVE in the inference stage can achieve more accurate lip sync. If your training results show lip jitter, please try using deepspeech or hubert model as audio feature encoder. 
+**[Tips]** Audio visual encoder (AVE) is suitable for characters with accurate lip sync and large lip movements such as May and Shaheen. Using AVE in the inference stage can achieve more accurate lip sync. If your training results show lip jitter, please try using deepspeech or hubert model as audio feature encoder.
 
 ```bash
 # Use deepspeech model
@@ -180,7 +184,6 @@ python main.py data/May --workspace model/trial_may -O --iters 100000 --finetune
 ### Test
 ```bash
 python main.py data/May --workspace model/trial_may -O --test --asr_model ave --portrait
-
 ```
 
 ### Train & Test Torso [Repair Double Chin]
@@ -195,16 +198,13 @@ python main.py data/May/ --workspace model/trial_may_torso/ -O --torso --head_ck
 python main.py data/May/ --workspace model/trial_may_torso/ -O --torso --head_ckpt model/trial_may/ngp_ep0019.pth --iters 150000 --asr_model ave
 
 # Test
-python main.py data/May --workspace model/trial_may_torso -O  --torso --test --asr_model ave  # not support --portrait
+python main.py data/May --workspace model/trial_may_torso -O --torso --test --asr_model ave # not support --portrait
 
 # Inference with target audio
-python main.py data/May --workspace model/trial_may_torso -O  --torso --test --test_train --asr_model ave --aud ./demo/test.wav # not support --portrait
-
+python main.py data/May --workspace model/trial_may_torso -O --torso --test --test_train --asr_model ave --aud ./demo/test.wav # not support --portrait
 ```
 
-
-
-## Citation	
+## Citation
 
 ```
 @inproceedings{peng2024synctalk,
@@ -267,7 +267,7 @@ api = NeRFAPI(
 )
 
 # Load checkpoint
-api.load_checkpoint()  # Uses latest checkpoint by default
+api.load_checkpoint() # Uses latest checkpoint by default
 # Or specify a checkpoint:
 # api.load_checkpoint('path/to/checkpoint.pth')
 
