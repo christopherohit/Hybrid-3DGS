@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hybrid-3DGS | Speech-Driven Talking Head Synthesis</title>
+  <style>
+    :root { --bg: #0d1117; --card: #161b22; --border: #30363d; --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff; --accent2: #7ee787; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; }
+    .container { max-width: 960px; margin: 0 auto; padding: 48px 20px; }
+    header { text-align: center; padding-bottom: 32px; border-bottom: 1px solid var(--border); }
+    .tag { display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(88,166,255,0.12); color: var(--accent); font-size: 0.85rem; font-weight: 600; margin-bottom: 14px; }
+    h1 { font-size: 2.3rem; margin: 0 0 12px; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); max-width: 720px; margin: 0 auto 24px; font-size: 1.05rem; }
+    .btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn { padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 0.95rem; border: 1px solid var(--border); color: var(--text); background: var(--card); }
+    .btn.primary { background: var(--accent); color: #0d1117; border-color: var(--accent); }
+    section { margin-top: 36px; }
+    h2 { font-size: 1.35rem; margin-bottom: 14px; border-left: 3px solid var(--accent); padding-left: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .grid h3 { margin: 0 0 8px; font-size: 1.05rem; color: var(--accent2); }
+    .grid p { margin: 0; color: var(--muted); font-size: 0.93rem; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #010409; border-radius: 8px; }
+    pre { padding: 16px; overflow-x: auto; border: 1px solid var(--border); font-size: 0.88rem; }
+    footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--border); text-align: center; color: var(--muted); font-size: 0.9rem; }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="tag">3D Gaussian Splatting · Talking Head Synthesis</div>
+      <h1>Hybrid-3DGS</h1>
+      <p class="subtitle">A framework for high-fidelity, speech-driven talking head synthesis free of visual artifacts, combining tri-plane neural representation with 3D Gaussian Splatting.</p>
+      <div class="btn-row">
+        <a class="btn primary" href="https://github.com/christopherohit/Hybrid-3DGS">View Repository</a>
+        <a class="btn" href="https://github.com/christopherohit/Hybrid-3DGS#readme">Documentation</a>
+        <a class="btn" href="https://github.com/christopherohit">Author Profile</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>Pipeline Architecture</h2>
+      <div class="card">
+        <svg viewBox="0 0 860 150" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hybrid-3DGS Pipeline">
+          <rect x="10" y="35" width="165" height="76" rx="10" fill="#0d1117" stroke="#58a6ff" stroke-width="1.5"/>
+          <text x="92" y="68" fill="#e6edf3" font-size="14" font-weight="600" text-anchor="middle">Speech &amp; ASR</text>
+          <text x="92" y="88" fill="#8b949e" font-size="11" text-anchor="middle">nerf_triplane/asr.py</text>
+          <path d="M175 73 L215 73" stroke="#58a6ff" stroke-width="2" marker-end="url(#arrow)"/>
+          <rect x="218" y="35" width="180" height="76" rx="10" fill="#0d1117" stroke="#7ee787" stroke-width="1.5"/>
+          <text x="308" y="68" fill="#e6edf3" font-size="14" font-weight="600" text-anchor="middle">Triplane Encoding</text>
+          <text x="308" y="88" fill="#8b949e" font-size="11" text-anchor="middle">encoding.py · network.py</text>
+          <path d="M398 73 L438 73" stroke="#58a6ff" stroke-width="2"/>
+          <rect x="441" y="35" width="185" height="76" rx="10" fill="#0d1117" stroke="#d2a8ff" stroke-width="1.5"/>
+          <text x="533" y="68" fill="#e6edf3" font-size="14" font-weight="600" text-anchor="middle">Hybrid 3DGS Render</text>
+          <text x="533" y="88" fill="#8b949e" font-size="11" text-anchor="middle">renderer.py</text>
+          <path d="M626 73 L666 73" stroke="#58a6ff" stroke-width="2"/>
+          <rect x="669" y="35" width="180" height="76" rx="10" fill="#0d1117" stroke="#ffa657" stroke-width="1.5"/>
+          <text x="759" y="68" fill="#e6edf3" font-size="14" font-weight="600" text-anchor="middle">Interactive Output</text>
+          <text x="759" y="88" fill="#8b949e" font-size="11" text-anchor="middle">app.py · gui.py</text>
+        </svg>
+      </div>
+    </section>
+
+    <section>
+      <h2>Core Components</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Audio-Visual Alignment</h3>
+          <p>Extracts speech features via <code>nerf_triplane/asr.py</code> to drive accurate lip synchronization and facial motion.</p>
+        </div>
+        <div class="card">
+          <h3>Hybrid Representation</h3>
+          <p>Combines structured tri-plane encoding (<code>encoding.py</code>, <code>network.py</code>) with Gaussian rendering for artifact-free synthesis.</p>
+        </div>
+        <div class="card">
+          <h3>GUI &amp; App Runner</h3>
+          <p>Includes training and inference entry points via <code>main.py</code>, <code>app.py</code>, and interactive preview through <code>gui.py</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Quick Start</h2>
+      <pre><code>git clone https://github.com/christopherohit/Hybrid-3DGS.git
+cd Hybrid-3DGS
+# Follow environment and dataset preparation steps in README.md</code></pre>
+    </section>
+
+    <footer>
+      Maintained by <a href="https://github.com/christopherohit">Hendrichs (@christopherohit)</a> · <a href="https://www.linkedin.com/in/nhanht/">LinkedIn</a>
+    </footer>
+  </div>
+</body>
+</html>
