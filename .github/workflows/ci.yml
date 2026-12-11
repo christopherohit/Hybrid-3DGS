@@ -30,7 +30,7 @@ jobs:
           pip install ruff
 
       - name: Compile Python sources
-        run: python -m compileall -q app.py main.py nerf_triplane
+        run: python -m compileall -q app.py nerf_triplane
 
       - name: Run Ruff critical lint checks
-        run: ruff check app.py main.py nerf_triplane --select E9,F63,F7,F82
+        run: ruff check app.py nerf_triplane --select E9,F63,F7,F82
