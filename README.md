@@ -12,6 +12,12 @@ Official repository for **Hybrid-3DGS: A Framework for High-Fidelity, Speech-Dri
 
 Colab notebook demonstration: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1Egq0_ZK5sJAAawShxC0y4JRZQuVS2X-Z?usp=sharing)
 
+![Speech-Driven Talking Head Synthesis](assets/teaser-talking-head.jpg)
+
+### Related Publication
+
+- **"Integrating Temporal Supervision and Self-Attention for Audio-Driven Head Synthesis"**, *MAPR 2026* · [[Project Page](https://christopherohit.github.io/Hybrid-3DGS/)]
+
 ### Architecture Overview
 
 ```mermaid
