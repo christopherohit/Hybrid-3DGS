@@ -1,51 +1,47 @@
-# Hybrid-3DGS: A Framework for High-Fidelity, Speech-Driven Talking Head Synthesis Free of Visual Artifacts [ECAI 2026]
+# Hybrid-3DGS: Speech-Driven Talking Head Synthesis
 
-Official repository for **Hybrid-3DGS: A Framework for High-Fidelity, Speech-Driven Talking Head Synthesis Free of Visual Artifacts**.
+Official codebase accompanying **"Integrating Temporal Supervision and Self-Attention for Audio-Driven Head Synthesis"** (*MAPR 2026*), combining tri-plane neural encoding with 3D Gaussian Splatting for artifact-free, synchronized talking-head synthesis.
 
 <p align="center">
   <b>
+    <a href="https://christopherohit.github.io/Hybrid-3DGS/">Project Page</a>
+    &nbsp;·&nbsp;
     <a href="https://github.com/christopherohit/Hybrid-3DGS">Code</a>
-    |
+    &nbsp;·&nbsp;
     <a href="https://colab.research.google.com/drive/1Egq0_ZK5sJAAawShxC0y4JRZQuVS2X-Z?usp=sharing">Colab Demo</a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/christopherohit/nerf_data_preprocessing">Preprocessing Pipeline</a>
   </b>
 </p>
 
-Colab notebook demonstration: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1Egq0_ZK5sJAAawShxC0y4JRZQuVS2X-Z?usp=sharing)
-
 ![Speech-Driven Talking Head Synthesis](assets/teaser-talking-head.jpg)
 
-### Related Publication
+---
 
-- **"Integrating Temporal Supervision and Self-Attention for Audio-Driven Head Synthesis"**, *MAPR 2026* · [[Project Page](https://christopherohit.github.io/Hybrid-3DGS/)]
+## Highlights & Publication
 
-### Architecture Overview
+| Item | Details |
+| :--- | :--- |
+| **Paper** | *Integrating Temporal Supervision and Self-Attention for Audio-Driven Head Synthesis* |
+| **Authors** | **Nhan-Trong Huynh**, Nguyen N. D. Tran, Tuan-Anh Huynh, Hien D. Nguyen |
+| **Venue** | *2026 International Conference on Multimedia Analysis and Pattern Recognition (MAPR)*, Aug 2026 |
+| **Core Approach** | Tri-plane hash encoding (`gridencoder` / `freqencoder` / `shencoder`) + temporal supervision & self-attention for lip-sync, expression, and stable head pose + torso refinement |
+| **Audio Backends** | AVE, DeepSpeech, HuBERT (`--asr ave|deepspeech|hubert`) |
+
+---
+
+## Architecture Overview
 
 ```mermaid
 flowchart LR
-  A["Target Video & Speech Audio (.wav)"] --> B["Audio Feature Extraction (AVE / DeepSpeech / HuBERT)"]
-  A --> C["Face Parsing & 3DMM Pose Tracking"]
-  B --> D["Tri-Plane Hash & Encoders (freqencoder / gridencoder / shencoder)"]
+  A["Target Video & Speech Audio (.wav)"] --> B["Audio Feature Extraction<br/>(AVE / DeepSpeech / HuBERT)"]
+  A --> C["Face Parsing & 3DMM Pose Tracking<br/>(nerf_data_preprocessing)"]
+  B --> D["Self-Attention & Tri-Plane Encoders<br/>(freqencoder / gridencoder / shencoder)"]
   C --> D
-  D --> E["NeRFNetwork & Raymarching (nerf_triplane / raymarching)"]
-  E --> F["Portrait / Torso Rendering (NeRFAPI & app.py)"]
+  D --> E["Temporal-Supervised Neural Field & Raymarching<br/>(nerf_triplane / raymarching)"]
+  E --> F["Head & Torso Rendering<br/>(NeRFAPI & app.py)"]
   F --> G["Synchronized Talking-Head Video"]
 ```
-
-The proposed **SyncTalk** framework synthesizes synchronized talking head videos, employing tri-plane hash representations to maintain subject identity. It generates synchronized lip movements, facial expressions, and stable head poses while restoring hair details for high-resolution talking-head video synthesis.
-
-## 🔥🔥🔥 News
-- [2025-10-20] Update arXiv paper.
-- [2026-03-04] The code and pre-trained model are released.
-- [2026-03-22] The Google Colab notebook is released.
-- [2026-04-14] Add Windows support.
-- [2026-04-28] The preprocessing code is released.
-- [2026-04-29] Fix bugs: audio encoder, blendshape capture, and face tracker.
-- **[2026-05-24] Introduce torso training to repair double chin.**
-
-## For Windows
-Thanks to [okgpt](https://github.com/okgptai), we have launched a Windows integration package, you can download `SyncTalk-Windows.zip` and unzip it, double-click `inference.bat` to run the demo.
-
-Download link: [Hugging Face](https://huggingface.co/ZiqiaoPeng/SyncTalk/blob/main/SyncTalk-Windows.zip) || [Baidu Netdisk](https://pan.baidu.com/s/1g3312mZxx__T6rAFPHjrRg?pwd=6666)
 
 ## For Linux
 
@@ -118,7 +114,6 @@ Please place the [May.zip](https://drive.google.com/file/d/18Q2H612CAReFxBd9kxr-
 
 
   **[Note]** Since EmoTalk's blendshape capture is not open source, the preprocessing code here is replaced with mediapipe's blendshape capture. But according to some feedback, it doesn't work well, you can choose to replace it with AU45. If you want to compare with SyncTalk, some results from using EmoTalk capture can be obtained [here](https://drive.google.com/drive/folders/1LLFtQa2Yy2G0FaNOxwtZr0L974TXCYKh?usp=sharing) and videos from [GeneFace](https://drive.google.com/drive/folders/1vimGVNvP6d6nmmc8yAxtWuooxhJbkl68).
-
 
 ### Quick Start
 #### Run the evaluation code
@@ -212,11 +207,27 @@ python main.py data/May --workspace model/trial_may_torso -O --torso --test --te
 
 ## Citation
 
+If you find this repository helpful in your research, please cite our MAPR 2026 paper:
+
+```bibtex
+@inproceedings{huynh2026integrating,
+  title={Integrating Temporal Supervision and Self-Attention for Audio-Driven Head Synthesis},
+  author={Huynh, Nhan-Trong and Tran, Nguyen N. D. and Huynh, Tuan-Anh and Nguyen, Hien D.},
+  booktitle={2026 International Conference on Multimedia Analysis and Pattern Recognition (MAPR)},
+  year={2026},
+  month={aug}
+}
 ```
+
+### Upstream Reference
+
+This codebase builds on the tri-plane talking-head implementation of SyncTalk:
+
+```bibtex
 @inproceedings{peng2024synctalk,
-  title={Synctalk: The devil is in the synchronization for talking head synthesis},
+  title={SyncTalk: The Devil is in the Synchronization for Talking Head Synthesis},
   author={Peng, Ziqiao and Hu, Wentao and Shi, Yue and Zhu, Xiangyu and Zhang, Xiaomei and Zhao, Hao and He, Jun and Liu, Hongyan and Fan, Zhaoxin},
-  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
   pages={666--676},
   year={2024}
 }
