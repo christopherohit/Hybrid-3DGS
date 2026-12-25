@@ -1,0 +1,27 @@
+{
+  "repo": "christopherohit/Hybrid-3DGS",
+  "main_commit": "8767dbcb5f1396a6fb21adbbf72ad5e5c0fd08c3",
+  "master_commit": "3df51e3ffc37dea315cd6a10e93d5e94a8767fa8",
+  "verified_main_files": [
+    "nerf_triplane/network.py",
+    "nerf_triplane/provider.py",
+    "nerf_triplane/utils.py",
+    "nerf_triplane/renderer.py",
+    "app.py",
+    "README.md"
+  ],
+  "evidence": {
+    "main_attention": "network.py:30-57 convolutional weighting",
+    "main_training": "utils.py:766-918 per-frame criterion/LPIPS/uncertainty/spatial regularizer; no adjacent temporal loss",
+    "master": "main.py exists; same architecture family; no 3DGS rasterizer"
+  },
+  "paper_doi": "10.1109/MAPR72750.2026.11685776",
+  "external_backend": "Fictionarry/InsTaG",
+  "native_experiment_status": "Four native GPU0 fusion arms and separate GPU1 paired GT-relative fusion completed, retained true 300 held-out PNG IDs per arm. See PILOT_RESULTS.md; mixed tradeoffs and no universal gain.",
+  "component_test_status": "10/10 passed on 5090 existing PyTorch CPU runtime; 6.603 seconds; native fusion training and rasterization also completed.",
+  "paper_details_verified": "Full user-provided MAPR2026 paper recovered; raw RGB masked L1, stop-gradient, lambda=.1 after 10%, one Transformer encoder (8 tokens,64-d,4 heads), learnable-query cross-attention, sine position, 2% warmup cosine.",
+  "native_source_pin": "Authorized prior local native snapshot, source file SHA receipt; upstream Git commit unavailable (do not substitute a guessed commit).",
+  "face_followup_status": "Separate native matched GPU0 raw and GPU1 GT-relative face trials completed face/fusion/render and paired evaluation; matching numeric traces and manifest/GT gates verified. Raw worsens quality; GT-relative partly improves temporal discrepancy and SSIM, mixed tradeoffs; disabled default.",
+  "face_snapshot_train_sha": "c506253d21015b1e19b134922767c3e2a328ca80cc037d9e5a220dcea61d485e",
+  "face_patched_train_sha": "8031d09e2cd68f65cd8bc3b2c0b76fe3301aee984f2aee8e795afa5461bffde4"
+}

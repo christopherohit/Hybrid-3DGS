@@ -1,6 +1,8 @@
 # Hybrid-3DGS: Speech-Driven Talking Head Synthesis
 
-Official codebase accompanying **"Integrating Temporal Supervision and Self-Attention for Audio-Driven Head Synthesis"** (*MAPR 2026*), combining tri-plane neural encoding with 3D Gaussian Splatting for artifact-free, synchronized talking-head synthesis.
+Research code accompanying **"Integrating Temporal Supervision and Self-Attention for Audio-Driven Head Synthesis"** (*MAPR 2026*), and a separately selectable experimental Gaussian-rendering backend developed for the subsequent thesis.
+
+> **Renderer scope.** The existing `nerf_triplane/`, `raymarching/`, app and demo are the legacy neural-field/NeRF path, not a 3D Gaussian rasterizer. The MAPR 2026 paper's reported temporal results concern NeRF. A separate, opt-in [InsTaG + TemporalTalk research backend](backends/instag_temporal/README.md) transfers the paper's masked temporal supervision and audio self-attention ideas to Gaussian rendering using an authorized native InsTaG source checkout. It does not replace the legacy path or claim that the paper's improvements reproduce on 3DGS.
 
 <p align="center">
   <b>
@@ -25,20 +27,21 @@ Official codebase accompanying **"Integrating Temporal Supervision and Self-Atte
 | **Paper** | *Integrating Temporal Supervision and Self-Attention for Audio-Driven Head Synthesis* |
 | **Authors** | **Nhan-Trong Huynh**, Nguyen N. D. Tran, Tuan-Anh Huynh, Hien D. Nguyen |
 | **Venue** | *2026 International Conference on Multimedia Analysis and Pattern Recognition (MAPR)*, Aug 2026 |
-| **Core Approach** | Tri-plane hash encoding (`gridencoder` / `freqencoder` / `shencoder`) + temporal supervision & self-attention for lip-sync, expression, and stable head pose + torso refinement |
+| **Legacy source** | Tri-plane hash encoding (`gridencoder` / `freqencoder` / `shencoder`) and neural-field raymarching; its source does not establish the paper’s adjacent-frame loss or explicit Q/K/V self-attention |
+| **Experimental thesis backend** | Native InsTaG Gaussian rasterization with optional temporal supervision and paper-inspired attention adapter; see [backend setup and measured scope](backends/instag_temporal/README.md) |
 | **Audio Backends** | AVE, DeepSpeech, HuBERT (`--asr ave|deepspeech|hubert`) |
 
 ---
 
-## Architecture Overview
+## Legacy neural-field architecture
 
 ```mermaid
 flowchart LR
   A["Target Video & Speech Audio (.wav)"] --> B["Audio Feature Extraction<br/>(AVE / DeepSpeech / HuBERT)"]
   A --> C["Face Parsing & 3DMM Pose Tracking<br/>(nerf_data_preprocessing)"]
-  B --> D["Self-Attention & Tri-Plane Encoders<br/>(freqencoder / gridencoder / shencoder)"]
+  B --> D["Audio Pooling & Tri-Plane Encoders<br/>(freqencoder / gridencoder / shencoder)"]
   C --> D
-  D --> E["Temporal-Supervised Neural Field & Raymarching<br/>(nerf_triplane / raymarching)"]
+  D --> E["Neural Field & Raymarching<br/>(nerf_triplane / raymarching)"]
   E --> F["Head & Torso Rendering<br/>(NeRFAPI & app.py)"]
   F --> G["Synchronized Talking-Head Video"]
 ```
