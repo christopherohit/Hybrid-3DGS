@@ -11,6 +11,8 @@ import torch
 from torch.nn import functional as F
 import lpips
 
+from trial_protocol import expected_evaluation_ids, load_manifest, validate_data_split, validate_raw_export
+
 
 def rgb(path):
     with Image.open(path) as im:
@@ -40,14 +42,16 @@ def main():
     p.add_argument("--data",type=Path,required=True,help="reference dataset root with ori_imgs/*.lms")
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--device",default="cuda")
+    p.add_argument("--trial-manifest", type=Path, help="predeclared split; defaults to Lieu pilot holdout")
     a=p.parse_args()
-    ids=json.loads((a.reference/"ids.json").read_text())
-    if ids!=list(range(6392,6692)) or ids!=json.loads((a.candidate/"ids.json").read_text()):
-        raise ValueError("expected exact held-out IDs 6392–6691")
-    for path in (a.reference,a.candidate):
-        expected={f"{k}_{j}.png" for k in ("pred","gt") for j in ids}
-        if {q.name for q in path.glob("*.png")}!=expected:
-            raise ValueError("raw render IDs mismatch")
+    manifest = load_manifest(a.trial_manifest) if a.trial_manifest else None
+    ids = expected_evaluation_ids(manifest)
+    if manifest is not None:
+        validate_data_split(a.data, manifest)
+    for path in (a.reference, a.candidate):
+        validate_raw_export(path, ids)
+    if a.output.exists():
+        raise FileExistsError(a.output)
     net=lpips.LPIPS(net="alex").eval().to(a.device)
     prev=None
     rows=[]

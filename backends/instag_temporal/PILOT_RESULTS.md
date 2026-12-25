@@ -193,3 +193,6 @@ Evidence and video/checkpoints remain private and are not redistributed
 with the repository. The evaluation script and original adapter source are
 here; source audit requirements and exact native input hash checks are in
 `README.md`. No publication or improvement claim is made from this pilot.
+
+
+**Follow-up:** [Two-identity / multi-seed face trials](FACE_FOLLOWUP_RESULTS.md) extend the matched protocol without changing these original pilot results.
