@@ -13,8 +13,13 @@ import ast
 import hashlib
 from pathlib import Path
 
+from trial_protocol import load_manifest, validate_data_split
+
 # SHA of the exact preexisting authorized native face source snapshot.
 NATIVE_FACE_SHA = "c506253d21015b1e19b134922767c3e2a328ca80cc037d9e5a220dcea61d485e"
+NATIVE_SEED_SHA = "953e88c85868226cb67c9ebcaad63b5ca4b001f636495e4e261de9ecba3366b6"
+NATIVE_RENDER_SHA = "6fb828c98bece52f88caef404251f22ee6ff9a0fe4c07a3905ce6ac01363958b"
+
 
 SETUP = """    # Matched face-stage TemporalTalk transfer (default off).
     temporal_mode = os.environ.get("TEMPORAL_MODE", "off")
@@ -79,29 +84,82 @@ def patch_training(text: str) -> str:
     return result
 
 
+def patch_seed(text: str, seed: int) -> str:
+    if type(seed) is not int or not 0 <= seed < 2**32:
+        raise ValueError("seed must be an integer in [0, 2**32)")
+    lines = text.splitlines(keepends=True)
+    for needle in ("random.seed(0)", "np.random.seed(0)", "torch.manual_seed(0)"):
+        matched = [i for i, line in enumerate(lines) if line.strip() == needle]
+        if len(matched) != 1:
+            raise RuntimeError("native seed anchor must occur exactly once: " + needle)
+        i = matched[0]
+        lines[i] = lines[i].replace("(0)", f"({seed})")
+    result = "".join(lines)
+    ast.parse(result)
+    return result
+
+
+def patch_render_ids(text: str, ids: list[int]) -> str:
+    # Change only the expected-ID assertion in the exact audited raw exporter.
+    # Native rendering, pixels, and camera scheduling are not modified.
+    needle = "assert actual==list(range(6392,6692)), actual"
+    if text.count(needle) != 1:
+        raise RuntimeError("native raw-render ID anchor must occur exactly once")
+    result = text.replace(needle, f"assert actual==list(range({ids[0]},{ids[-1] + 1})), actual")
+    ast.parse(result)
+    return result
+
+
+def read_pinned(clone, relative, digest):
+    path = clone / relative
+    if path.is_symlink() or not path.resolve().is_relative_to(clone):
+        raise RuntimeError("refusing symlinked or external native source path")
+    if path.stat().st_nlink != 1:
+        raise RuntimeError("refusing hardlinked native source path")
+    original = path.read_bytes()
+    if hashlib.sha256(original).hexdigest() != digest:
+        raise RuntimeError(f"native {relative} snapshot SHA mismatch; review source instead of bypassing the pin")
+    return path, original
+
+
 def main():
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--native-clone",type=Path,required=True)
-    p.add_argument("--apply",action="store_true")
-    a=p.parse_args()
-    clone=a.native_clone.resolve()
-    if not (clone/".hybrid_disposable_native_clone").is_file():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--native-clone", type=Path, required=True)
+    p.add_argument("--apply", action="store_true")
+    p.add_argument("--trial-manifest", type=Path, help="fixed multi-seed/identity trial split")
+    p.add_argument("--native-data", type=Path, help="private native dataset wrapper for manifest validation")
+    a = p.parse_args()
+    if (a.trial_manifest is None) != (a.native_data is None):
+        p.error("--trial-manifest and --native-data must be provided together")
+    clone = a.native_clone.resolve()
+    if not (clone / ".hybrid_disposable_native_clone").is_file():
         raise RuntimeError("disposable-clone marker required")
-    native=clone/"train_face.py"
-    if native.is_symlink():
-        raise RuntimeError("refusing symlinked native face source")
-    existing=native.read_bytes()
-    if hashlib.sha256(existing).hexdigest()!=NATIVE_FACE_SHA:
-        raise RuntimeError("native face snapshot SHA mismatch; review source instead of bypassing the pin")
-    patched=patch_training(existing.decode())
+    native, existing = read_pinned(clone, "train_face.py", NATIVE_FACE_SHA)
+    changes = [(native, existing, patch_training(existing.decode()).encode())]
+    if a.trial_manifest:
+        manifest = load_manifest(a.trial_manifest)
+        validate_data_split(a.native_data, manifest)
+        utils, original = read_pinned(clone, "utils/general_utils.py", NATIVE_SEED_SHA)
+        changes.append((utils, original, patch_seed(original.decode(), manifest["seed"]).encode()))
+        render, original = read_pinned(clone, "synthesize_fuse.py", NATIVE_RENDER_SHA)
+        changes.append((render, original, patch_render_ids(original.decode(), manifest["evaluation_ids"]).encode()))
+        print("TRIAL_PROTOCOL", "seed", manifest["seed"], "heldout", manifest["evaluation_ids"][0], manifest["evaluation_ids"][-1])
+    changed = [(path, before, after) for path, before, after in changes if before != after]
     if a.apply:
-        backup=native.with_suffix(".py.temporal.orig")
-        with backup.open("xb") as f:
-            f.write(existing)
-        native.write_text(patched)
-        print("HYBRID_FACE_TEMPORAL_OVERLAY_APPLIED",hashlib.sha256(native.read_bytes()).hexdigest())
-    else:
-        print("HYBRID_FACE_TEMPORAL_OVERLAY_PREFLIGHT_PASS",hashlib.sha256(patched.encode()).hexdigest())
+        # Check all destinations before writing any originals/backups.
+        for path, _, _ in changed:
+            backup = path.with_suffix(".py.temporal.orig")
+            if backup.exists() or backup.is_symlink():
+                raise FileExistsError(backup)
+        for path, before, _ in changed:
+            with path.with_suffix(".py.temporal.orig").open("xb") as f:
+                f.write(before)
+        for path, _, after in changed:
+            path.write_bytes(after)
+    label = "HYBRID_FACE_TEMPORAL_OVERLAY_APPLIED" if a.apply else "HYBRID_FACE_TEMPORAL_OVERLAY_PREFLIGHT_PASS"
+    print(label, hashlib.sha256(changes[0][2]).hexdigest())
+    for path, _, after in changes[1:]:
+        print("TRIAL_SOURCE_SHA", str(path.relative_to(clone)), hashlib.sha256(after).hexdigest())
 
 
 if __name__=="__main__":

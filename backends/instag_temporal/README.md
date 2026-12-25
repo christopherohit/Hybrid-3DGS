@@ -198,8 +198,10 @@ fusion/rendering. Do not apply the experimental fusion overlay in this
 separate face-stage trial, because that would confound the transfer location.
 The trace logs numeric anchors and predecessor counts. Native progress-line
 timestamps are not part of the trace, so compare the numeric payload only.
-Both matched native face-stage pairs have completed actual training, fusion,
-rasterization and evaluation. The results are mixed; see [measured scope](PILOT_RESULTS.md).
+The original two matched native face-stage pairs and six additional pairs
+have completed actual training, fusion, rasterization and evaluation.
+See [multi-seed and second-identity results](FACE_FOLLOWUP_RESULTS.md)
+as well as [the original pilot](PILOT_RESULTS.md). The results are mixed.
 This is an experiment at one transfer location and one protocol, not a
 claim that an arbitrary new native source revision is compatible.
 
@@ -248,8 +250,8 @@ export INSTAG_ABL_RAW="$ARM_ROOT/raw_rgb"
   --eval --audio_extractor ave --dilate
 ```
 
-The retained raw export must contain `ids.json` (exact 6392–6691 in this
-protocol) and lossless `pred_<id>.png` / `gt_<id>.png` RGB files emitted from
+The retained raw export must contain `ids.json` (exactly the declared
+hold-out; the legacy default is 6392–6691) and lossless `pred_<id>.png` / `gt_<id>.png` RGB files emitted from
 native renderer output before video encoding. The separately used source
 snapshot records these exact IDs and per-pair frame anchors; public InsTaG
 source may lack the defense-specific raw capture/helper or use a different
@@ -268,3 +270,57 @@ one candidate per matched trial; do not select hyperparameters on that
 held-out clip. The fixed 0.1 objectives and 10% delay above are drawn from
 or compared against the original paper. This is a controlled experiment,
 not a turnkey deployment or unqualified statement of better rendering.
+
+
+### Repeat the fixed-budget protocol with another identity or seed
+
+The original commands and the legacy scorer default remain unchanged if
+no manifest is supplied. For a new trial, predeclare the seed, first
+125 training IDs, exactly 300 ordered contiguous held-out IDs, and the
+301 validation JSON IDs used by the audited native reader. The final
+validation JSON frame is not rendered. The example below is the
+second-identity seed-0 split; generate a private manifest before running
+anything, and keep it immutable across the matched arms.
+
+```sh
+python -B -c 'import json; print(json.dumps({"seed":0,"train_ids":list(range(125)),"evaluation_ids":list(range(7699,7999)),"val_json_ids":list(range(7699,8000))},indent=2))' > "$TRIAL_MANIFEST"
+python -B prepare_face_temporal_overlay.py --native-clone "$NATIVE_CLONE" \
+  --trial-manifest "$TRIAL_MANIFEST" --native-data "$ARM_DATA"
+python -B prepare_face_temporal_overlay.py --native-clone "$NATIVE_CLONE" \
+  --trial-manifest "$TRIAL_MANIFEST" --native-data "$ARM_DATA" --apply
+```
+
+This validates the private transforms JSON against the declared split,
+pins all three native source files before writing, and modifies exactly
+the three native seed constants (Python, NumPy, PyTorch) and the raw
+renderer's expected-ID assertion as needed, without altering
+the temporal loss, rendering code or default-off behavior. The native
+seed-0 helper remains byte-identical when seed 0 is requested. Backups
+are created in the marked disposable clone; use a fresh native copy for
+each run, not an already patched source. A mismatching source file is a
+stop condition, not a reason to bypass the source pin.
+
+Use identical selected assets, prior weights, common identity-specific
+mouth checkpoint, data transforms, native face/fusion seed, iterations
+and render settings in the corresponding control/candidate arms.
+The additional face and mouth stages used to bootstrap an identity's
+shared mouth checkpoint must remain independent of candidate mode.
+Then use the same manifest when scoring:
+
+```sh
+"$NATIVE_PYTHON" -B -u "$HYBRID_REPO/backends/instag_temporal/paired_render_metrics.py" \
+  --reference "$CONTROL_ARM/raw_rgb" --candidate "$CANDIDATE_ARM/raw_rgb" \
+  --data "$CONTROL_ARM/data" --output "$NEW_METRICS_CSV" \
+  --trial-manifest "$TRIAL_MANIFEST" --device cuda
+```
+
+The manifest/seed/renderer guard regression tests use only the standard
+library. Run them explicitly (the existing CI workflow is unchanged):
+
+```sh
+python -B -m unittest discover -s backends/instag_temporal -p test_trial_protocol.py -v
+```
+
+See the [follow-up results](FACE_FOLLOWUP_RESULTS.md) for independent
+matched controls, unchanged objectives, exact evaluation scope, and
+the important distinction between temporal smoothness and motion fidelity.
