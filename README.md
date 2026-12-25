@@ -1,39 +1,98 @@
-# Hybrid-3DGS: Speech-Driven Talking Head Synthesis
+# Hybrid-3DGS: From TemporalTalk to Gaussian Talking Heads
 
-Research code accompanying **"Integrating Temporal Supervision and Self-Attention for Audio-Driven Head Synthesis"** (*MAPR 2026*), and a separately selectable experimental Gaussian-rendering backend developed for the subsequent thesis.
+**Temporal supervision and audio self-attention, transferred from neural fields to native 3D Gaussian rendering for few-second personalization.**
 
-> **Renderer scope.** The existing `nerf_triplane/`, `raymarching/`, app and demo are the legacy neural-field/NeRF path, not a 3D Gaussian rasterizer. The MAPR 2026 paper's reported temporal results concern NeRF. A separate, opt-in [InsTaG + TemporalTalk research backend](backends/instag_temporal/README.md) transfers the paper's masked temporal supervision and audio self-attention ideas to Gaussian rendering using an authorized native InsTaG source checkout. It does not replace the legacy path or claim that the paper's improvements reproduce on 3DGS.
+[![Paper · MAPR 2026](https://img.shields.io/badge/Paper-MAPR%202026-blue)](https://doi.org/10.1109/MAPR72750.2026.11685776)
+[![Gaussian backend · experimental](https://img.shields.io/badge/Gaussian%20backend-experimental-orange)](backends/instag_temporal/README.md)
+[![Measured pilots](https://img.shields.io/badge/Experiments-measured%20pilots-green)](backends/instag_temporal/PILOT_RESULTS.md)
 
 <p align="center">
-  <b>
-    <a href="https://christopherohit.github.io/Hybrid-3DGS/">Project Page</a>
-    &nbsp;·&nbsp;
-    <a href="https://github.com/christopherohit/Hybrid-3DGS">Code</a>
-    &nbsp;·&nbsp;
-    <a href="https://colab.research.google.com/drive/1Egq0_ZK5sJAAawShxC0y4JRZQuVS2X-Z?usp=sharing">Colab Demo</a>
-    &nbsp;·&nbsp;
-    <a href="https://github.com/christopherohit/nerf_data_preprocessing">Preprocessing Pipeline</a>
-  </b>
+  <a href="https://doi.org/10.1109/MAPR72750.2026.11685776"><b>Published paper</b></a> ·
+  <a href="backends/instag_temporal/README.md"><b>Gaussian backend</b></a> ·
+  <a href="backends/instag_temporal/PILOT_RESULTS.md"><b>Measured results</b></a> ·
+  <a href="https://github.com/christopherohit/Hybrid-3DGS/pull/13"><b>Multi-seed follow-up (merged PR #13)</b></a>
 </p>
 
-![Speech-Driven Talking Head Synthesis](assets/teaser-talking-head.jpg)
+## Research question
 
----
+The MAPR 2026 paper **Integrating Temporal Supervision and Self-Attention for Audio-Driven Head Synthesis** investigated temporal consistency in a NeRF setting. Its discussion explicitly identified transfer to Gaussian Splatting as future work. This repository now studies that transfer using the native Gaussian rendering and few-second adaptation machinery of [InsTaG (CVPR 2025)](https://github.com/Fictionarry/InsTaG).
 
-## Highlights & Publication
+**Can temporal supervision transferred to a few-shot Gaussian talking head reduce instability without attenuating the speaker's real mouth motion?** The experiments reveal an important trade-off: a lower adjacent-frame perceptual distance can also be the consequence of excessive smoothing.
+
+## Two routes, one research direction
+
+| Route | What is in this repository | Rendering |
+| :--- | :--- | :--- |
+| **A — Legacy neural field** | `nerf_triplane/`, `raymarching/`, app and original demo; research companion to the NeRF paper | NeRF / raymarching |
+| **B — Gaussian transfer (experimental)** | Original temporal and attention adapters, source-pinned overlays and paired evaluator in [`backends/instag_temporal/`](backends/instag_temporal/) | Native external InsTaG rasterizer |
+
+```mermaid
+flowchart TB
+  P["TemporalTalk · MAPR 2026"] --> Q["Temporal supervision + audio self-attention"]
+  Q --> R["A · Legacy NeRF research route"]
+  Q --> S["B · Experimental Gaussian transfer"]
+  R --> N["Tri-plane neural field + raymarching"]
+  S --> X["Authorized native InsTaG clone + motion prior"]
+  V["5 s reference · 125 frames"] --> X
+  X --> F["Face adaptation"]
+  F --> T["Optional adjacent-frame loss"]
+  X --> M["Independent mouth model"]
+  T --> U["Native fusion (attention tested separately)"]
+  M --> U
+  U --> G["Native 3D Gaussian rasterization"]
+  N --> E["Talking-head render"]
+  G --> H["Paired RGB / motion evaluation"]
+```
+
+Route B transfers the ideas rather than renaming the renderer. Its temporal term has independently selectable raw and GT-relative modes; the separate attention ablation uses a residual Transformer adapter. All experimental paths remain opt-in. The renderer, research data and trained assets are obtained separately under their original terms; no native InsTaG source or weights are bundled here. The legacy source does not establish a verbatim implementation of the published adjacent-frame loss or Q/K/V attention.
+
+## What's new on GitHub
+
+- [Temporal bridge](backends/instag_temporal/temporal_bridge.py) — paper-inspired audio pooling, raw masked RGB loss and GT-relative residual loss.
+- [Source-pinned face overlay](backends/instag_temporal/prepare_face_temporal_overlay.py) and [fusion/attention overlays](backends/instag_temporal/prepare_attention_overlay.py) — separate transfer locations; isolated native copies only.
+- [Paired native render evaluation](backends/instag_temporal/paired_render_metrics.py) — checks exact frame IDs and equal GT images; reports spatial quality, GT-relative temporal change and apparent mouth-motion magnitude.
+- [Measured fusion and face pilots](backends/instag_temporal/PILOT_RESULTS.md) — native training, fusion and Gaussian rasterization completed; no blanket improvement claim.
+- [Merged PR #13](https://github.com/christopherohit/Hybrid-3DGS/pull/13) — validated trial manifests, repeated seeds and a second analyzed identity; see [all eight matched results](backends/instag_temporal/FACE_FOLLOWUP_RESULTS.md) and [aggregate CSV](backends/instag_temporal/face_followup_summary.csv).
+
+## Gaussian transfer: what we learned
+
+**Native matched face trials:** 5 seconds (125 training frames at 25 FPS), 10,000 face iterations, fixed independent mouth checkpoint, unchanged 2,000 fusion iterations, and 300 held-out frames per arm. Every candidate is compared with its own matched control. All eight paired comparisons below are now documented on `main`: two initial pairs and six follow-up pairs merged in PR #13.
+
+| Objective | Lieu (3 seeds) | Obama (1 seed) | Interpretation |
+| :--- | :--- | :--- | :--- |
+| Raw masked temporal | mean ΔPSNR −0.108 dB; mean tLPIPS −4.57% | ΔPSNR −0.042 dB; tLPIPS −2.78% | tLPIPS fell in 4/4 pairs, but PSNR, SSIM and mouth-motion ratio also fell in all four. |
+| GT-relative temporal | mean ΔPSNR +0.065 dB; mean tLPIPS −0.48% | ΔPSNR −0.024 dB; tLPIPS −5.59% | More balanced on Lieu, but the Obama mouth-motion ratio also fell (0.876 → 0.817). |
+
+These are within-pair changes, not comparisons between identities, and the Obama recording is **not** verified as an unseen identity: the [official InsTaG pretraining list](https://github.com/Fictionarry/InsTaG/tree/42f68f80806a430afca3092b773902c9a2860a62#readme) includes Obama1. Lower raw tLPIPS and mouth-motion ratios are not direct lip-sync measures. No result establishes a universal improvement or reproduces the original paper's reported May/NeRF result on Gaussian rendering. The separate attention/fusion pilot remains a one-clip, one-seed experiment. See the linked reports for exact values and limitations.
+
+## Getting started: Gaussian backend
+
+```bash
+git clone https://github.com/christopherohit/Hybrid-3DGS.git
+cd Hybrid-3DGS/backends/instag_temporal
+python -B -m unittest -v test_temporal_bridge.py
+python -B -m unittest -v test_trial_protocol.py
+```
+
+Ten component tests passed in the audited 5090 environment's CPU PyTorch runtime, and ten standard-library protocol tests passed manually for PR #13. The measured native runs used equivalent source-pinned edits; the generalized wrapper itself was not re-benchmarked on GPU. For a real native render, use an authorized, compatible **disposable InsTaG clone**, source pins, native dependencies, preprocessed video and compatible motion/mouth checkpoints. See the [exact native face protocol](backends/instag_temporal/README.md#exact-native-cli-for-this-matched-face-trial), the [fusion/attention experiment](backends/instag_temporal/README.md#applying-the-attention-overlay-to-a-private-native-clone) and the [multi-seed protocol and results](backends/instag_temporal/FACE_FOLLOWUP_RESULTS.md). The old NeRF installation below is not the Gaussian backend environment.
+
+## Publication
 
 | Item | Details |
 | :--- | :--- |
-| **Paper** | *Integrating Temporal Supervision and Self-Attention for Audio-Driven Head Synthesis* |
-| **Authors** | **Nhan-Trong Huynh**, Nguyen N. D. Tran, Tuan-Anh Huynh, Hien D. Nguyen |
-| **Venue** | *2026 International Conference on Multimedia Analysis and Pattern Recognition (MAPR)*, Aug 2026 |
-| **Legacy source** | Tri-plane hash encoding (`gridencoder` / `freqencoder` / `shencoder`) and neural-field raymarching; its source does not establish the paper’s adjacent-frame loss or explicit Q/K/V self-attention |
-| **Experimental thesis backend** | Native InsTaG Gaussian rasterization with optional temporal supervision and paper-inspired attention adapter; see [backend setup and measured scope](backends/instag_temporal/README.md) |
-| **Audio Backends** | AVE, DeepSpeech, HuBERT (`--asr ave|deepspeech|hubert`) |
+| Paper | [Integrating Temporal Supervision and Self-Attention for Audio-Driven Head Synthesis](https://doi.org/10.1109/MAPR72750.2026.11685776) |
+| Authors | **Nhan-Trong Huynh**, Nguyen N. D. Tran, Tuan-Anh Huynh, Hien D. Nguyen |
+| Venue | MAPR 2026 (August 2026) |
+| Scope | Original paper: NeRF. Subsequent thesis work: experimental transfer to native InsTaG Gaussian rendering. |
+| Native Gaussian reference | [InsTaG, CVPR 2025](https://github.com/Fictionarry/InsTaG) |
 
 ---
 
-## Legacy neural-field architecture
+## Legacy neural-field route
+
+[Original Project Page](https://christopherohit.github.io/Hybrid-3DGS/) · [Legacy Colab Demo](https://colab.research.google.com/drive/1Egq0_ZK5sJAAawShxC0y4JRZQuVS2X-Z?usp=sharing) · [Preprocessing Pipeline](https://github.com/christopherohit/nerf_data_preprocessing)
+
+![Legacy speech-driven talking-head example; not native Gaussian evidence](assets/teaser-talking-head.jpg)
 
 ```mermaid
 flowchart LR
@@ -46,7 +105,7 @@ flowchart LR
   F --> G["Synchronized Talking-Head Video"]
 ```
 
-## For Linux
+## Legacy NeRF setup (Linux)
 
 ### Installation
 
